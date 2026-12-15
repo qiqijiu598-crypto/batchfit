@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "batchfit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vectorized batched Levenberg-Marquardt nonlinear least-squares solver with an interactive MATLAB cftool-style web UI."
 readme = "README.md"
 license = { text = "MIT" }
