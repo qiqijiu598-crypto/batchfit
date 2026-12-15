@@ -225,18 +225,66 @@ class CustomSurfaceModel(SurfaceModel):
         return cls(func=_eval, param_names=p_names, name=name, formula=expr.strip())
 
 
+class RotatedGaussian2D(SurfaceModel):
+    """Rotated 2D elliptical Gaussian (laser beams, astronomy PSF, microscopy)."""
+
+    name = "gaussian2d_rot"
+    formula = "A * exp(-0.5 * ((xr/sx)^2 + (yr/sy)^2)) + c  [rotated by theta]"
+    param_names = ("A", "x0", "y0", "sx", "sy", "theta", "c")
+
+    def eval(self, x: np.ndarray, y: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, x0, y0, sx, sy, th, c = (params[:, i : i + 1] for i in range(7))
+        sx = np.where(np.abs(sx) > 1e-12, sx, 1e-12)
+        sy = np.where(np.abs(sy) > 1e-12, sy, 1e-12)
+        dx = x - x0
+        dy = y - y0
+        ct, st = np.cos(th), np.sin(th)
+        xr = dx * ct + dy * st
+        yr = -dx * st + dy * ct
+        return amp * _safe_exp(-0.5 * ((xr / sx) ** 2 + (yr / sy) ** 2)) + c
+
+    def jacobian(self, x: np.ndarray, y: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, x0, y0, sx, sy, th = (params[:, i : i + 1] for i in range(6))
+        sx = np.where(np.abs(sx) > 1e-12, sx, 1e-12)
+        sy = np.where(np.abs(sy) > 1e-12, sy, 1e-12)
+        dx = x - x0
+        dy = y - y0
+        ct, st = np.cos(th), np.sin(th)
+        xr = dx * ct + dy * st
+        yr = -dx * st + dy * ct
+        zx = xr / sx
+        zy = yr / sy
+        e = _safe_exp(-0.5 * (zx * zx + zy * zy))
+
+        dA = e
+        dx0 = amp * e * (zx * ct / sx - zy * st / sy)
+        dy0 = amp * e * (zx * st / sx + zy * ct / sy)
+        dsx = amp * e * (zx * zx / sx)
+        dsy = amp * e * (zy * zy / sy)
+        dth = amp * e * (-zx * yr / sx + zy * xr / sy)
+        dc = np.ones_like(e)
+        return np.stack([dA, dx0, dy0, dsx, dsy, dth, dc], axis=-1)
+
+    def guess(self, x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.ndarray:
+        g = Gaussian2D().guess(x, y, z)  # A, x0, y0, sx, sy, c
+        th = np.zeros((z.shape[0], 1), dtype=np.float64)
+        return np.concatenate([g[:, :5], th, g[:, 5:6]], axis=1)
+
+
 SURFACE_REGISTRY: dict[str, Callable[[], SurfaceModel]] = {
     "plane2d": Plane2D,
     "plane": Plane2D,
     "poly2d": Poly2D,
     "gaussian2d": Gaussian2D,
     "gauss2d": Gaussian2D,
+    "gaussian2d_rot": RotatedGaussian2D,
+    "gauss2d_rot": RotatedGaussian2D,
 }
 
 
 def list_surface_models() -> list[str]:
     """Return canonical names of all built-in 2D surface models."""
-    return ["plane2d", "poly2d", "gaussian2d"]
+    return ["plane2d", "poly2d", "gaussian2d", "gaussian2d_rot"]
 
 
 def get_surface_model(model: str | SurfaceModel) -> SurfaceModel:

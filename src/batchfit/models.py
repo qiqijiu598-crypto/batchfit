@@ -760,6 +760,254 @@ class CustomModel(Model):
         )
 
 
+class Hill(Model):
+    """4-parameter Hill dose-response / binding equation: ``c + A * x^n / (K^n + x^n)``."""
+
+    name = "hill"
+    formula = "c + A * x^n / (K^n + x^n)"
+    param_names = ("A", "K", "n", "c")
+
+    def eval(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, K, n, c = (params[:, i : i + 1] for i in range(4))
+        xp = np.maximum(x, 1e-12)
+        Kp = np.maximum(K, 1e-12)
+        xn = np.power(xp, n)
+        Kn = np.power(Kp, n)
+        return c + amp * xn / (Kn + xn)
+
+    def jacobian(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, K, n = (params[:, i : i + 1] for i in range(3))
+        xp = np.maximum(x, 1e-12)
+        Kp = np.maximum(K, 1e-12)
+        xn = np.power(xp, n)
+        Kn = np.power(Kp, n)
+        denom = Kn + xn
+        frac = xn / denom
+        dA = frac
+        dK = -amp * xn * n * np.power(Kp, n - 1.0) / (denom * denom)
+        dn = amp * xn * Kn * (np.log(xp) - np.log(Kp)) / (denom * denom)
+        dc = np.ones_like(frac)
+        return np.stack([dA, dK, dn, dc], axis=-1)
+
+    def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        x_b = np.broadcast_to(x, y.shape)
+        c = np.nanmin(y, axis=1)
+        amp = np.maximum(np.nanmax(y, axis=1) - c, 1e-3)
+        mid = c + 0.5 * amp
+        mid_idx = np.nanargmin(np.abs(y - mid[:, None]), axis=1)
+        K = np.maximum(x_b[np.arange(y.shape[0]), mid_idx], 1e-3)
+        n = np.full(y.shape[0], 1.5, dtype=np.float64)
+        return np.stack([amp, K, n, c], axis=-1)
+
+    def default_bounds(self) -> tuple[np.ndarray, np.ndarray]:
+        return (
+            np.array([-np.inf, 1e-9, 0.05, -np.inf], dtype=np.float64),
+            np.array([np.inf, np.inf, 20.0, np.inf], dtype=np.float64),
+        )
+
+
+class Arrhenius(Model):
+    """Arrhenius reaction rate / conductivity: ``A * exp(-b / x) + c`` (``b = Ea / R``)."""
+
+    name = "arrhenius"
+    formula = "A * exp(-b / x) + c"
+    param_names = ("A", "b", "c")
+
+    def eval(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, b, c = (params[:, i : i + 1] for i in range(3))
+        xp = np.where(np.abs(x) > 1e-12, x, 1e-12)
+        return amp * _safe_exp(-b / xp) + c
+
+    def jacobian(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, b = params[:, 0:1], params[:, 1:2]
+        xp = np.where(np.abs(x) > 1e-12, x, 1e-12)
+        e = _safe_exp(-b / xp)
+        return np.stack([e, -amp * e / xp, np.ones_like(e)], axis=-1)
+
+    def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        x_b = np.broadcast_to(x, y.shape)
+        c = np.nanmin(y, axis=1) * 0.9
+        y_span = np.maximum(np.nanmax(y, axis=1) - c, 1e-3)
+        x_med = np.maximum(np.nanmedian(x_b, axis=1), 1e-3)
+        b = x_med
+        amp = y_span * np.e
+        return np.stack([amp, b, c], axis=-1)
+
+
+class StretchedExponential(Model):
+    """Kohlrausch-Williams-Watts (KWW) stretched exponential: ``A * exp(-(x / tau)^beta) + c``."""
+
+    name = "stretched_exp"
+    formula = "A * exp(-(x / tau)^beta) + c"
+    param_names = ("A", "tau", "beta", "c")
+
+    def eval(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, tau, beta, c = (params[:, i : i + 1] for i in range(4))
+        xp = np.maximum(x, 1e-12)
+        tp = np.maximum(tau, 1e-12)
+        u = np.power(xp / tp, beta)
+        return amp * _safe_exp(-u) + c
+
+    def jacobian(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, tau, beta = (params[:, i : i + 1] for i in range(3))
+        xp = np.maximum(x, 1e-12)
+        tp = np.maximum(tau, 1e-12)
+        ratio = xp / tp
+        u = np.power(ratio, beta)
+        e = _safe_exp(-u)
+        dA = e
+        dtau = amp * e * u * (beta / tp)
+        dbeta = -amp * e * u * np.log(ratio)
+        dc = np.ones_like(e)
+        return np.stack([dA, dtau, dbeta, dc], axis=-1)
+
+    def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        x_b = np.broadcast_to(x, y.shape)
+        c = y[:, -1]
+        amp = np.where(np.abs(y[:, 0] - c) > 1e-6, y[:, 0] - c, np.nanmax(y, axis=1) - np.nanmin(y, axis=1) + 1e-3)
+        tau = np.maximum(0.35 * (np.nanmax(x_b, axis=1) - np.nanmin(x_b, axis=1)), 1e-3)
+        beta = np.full(y.shape[0], 0.8, dtype=np.float64)
+        return np.stack([amp, tau, beta, c], axis=-1)
+
+    def default_bounds(self) -> tuple[np.ndarray, np.ndarray]:
+        return (
+            np.array([-np.inf, 1e-9, 0.05, -np.inf], dtype=np.float64),
+            np.array([np.inf, np.inf, 5.0, np.inf], dtype=np.float64),
+        )
+
+
+class Weibull(Model):
+    """Weibull cumulative growth / reliability curve: ``A * (1 - exp(-(x / lam)^k)) + c``."""
+
+    name = "weibull"
+    formula = "A * (1 - exp(-(x / lam)^k)) + c"
+    param_names = ("A", "lam", "k", "c")
+
+    def eval(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, lam, k, c = (params[:, i : i + 1] for i in range(4))
+        xp = np.maximum(x, 1e-12)
+        lp = np.maximum(lam, 1e-12)
+        u = np.power(xp / lp, k)
+        return amp * (1.0 - _safe_exp(-u)) + c
+
+    def jacobian(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, lam, k = (params[:, i : i + 1] for i in range(3))
+        xp = np.maximum(x, 1e-12)
+        lp = np.maximum(lam, 1e-12)
+        ratio = xp / lp
+        u = np.power(ratio, k)
+        e = _safe_exp(-u)
+        dA = 1.0 - e
+        dlam = -amp * e * u * (k / lp)
+        dk = amp * e * u * np.log(ratio)
+        dc = np.ones_like(e)
+        return np.stack([dA, dlam, dk, dc], axis=-1)
+
+    def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        x_b = np.broadcast_to(x, y.shape)
+        c = np.nanmin(y, axis=1)
+        amp = np.maximum(np.nanmax(y, axis=1) - c, 1e-3)
+        lam = np.maximum(0.5 * (np.nanmax(x_b, axis=1) + np.nanmin(x_b, axis=1)), 1e-3)
+        k = np.full(y.shape[0], 1.5, dtype=np.float64)
+        return np.stack([amp, lam, k, c], axis=-1)
+
+    def default_bounds(self) -> tuple[np.ndarray, np.ndarray]:
+        return (
+            np.array([-np.inf, 1e-9, 0.1, -np.inf], dtype=np.float64),
+            np.array([np.inf, np.inf, 15.0, np.inf], dtype=np.float64),
+        )
+
+
+class AsymmetricGaussian(Model):
+    """Bi-Gaussian asymmetric peak (HPLC / chromatography): separate left/right widths."""
+
+    name = "skew_gaussian"
+    formula = "A * exp(-0.5 * ((x - mu) / (sigma_l if x < mu else sigma_r))^2) + c"
+    param_names = ("A", "mu", "sigma_l", "sigma_r", "c")
+
+    def eval(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, mu, sl, sr, c = (params[:, i : i + 1] for i in range(5))
+        sl = np.where(np.abs(sl) > 1e-12, sl, 1e-12)
+        sr = np.where(np.abs(sr) > 1e-12, sr, 1e-12)
+        sig = np.where(x < mu, sl, sr)
+        z = (x - mu) / sig
+        return amp * _safe_exp(-0.5 * z * z) + c
+
+    def jacobian(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        amp, mu, sl, sr = (params[:, i : i + 1] for i in range(4))
+        sl = np.where(np.abs(sl) > 1e-12, sl, 1e-12)
+        sr = np.where(np.abs(sr) > 1e-12, sr, 1e-12)
+        left = x < mu
+        sig = np.where(left, sl, sr)
+        z = (x - mu) / sig
+        e = _safe_exp(-0.5 * z * z)
+        dA = e
+        dmu = amp * e * (z / sig)
+        dsl = np.where(left, amp * e * (z * z / sl), 0.0)
+        dsr = np.where(left, 0.0, amp * e * (z * z / sr))
+        dc = np.ones_like(e)
+        return np.stack([dA, dmu, dsl, dsr, dc], axis=-1)
+
+    def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        g = Gaussian().guess(x, y)  # A, mu, sigma, c
+        return np.stack([g[:, 0], g[:, 1], g[:, 2], g[:, 2], g[:, 3]], axis=-1)
+
+
+class Fourier(Model):
+    """MATLAB cftool-style Fourier series: ``a0 + sum_{k=1}^K (ak*cos(k*w*x) + bk*sin(k*w*x))``."""
+
+    def __init__(self, order: int = 2) -> None:
+        if order < 1 or order > 8:
+            raise ValueError("Fourier order must be between 1 and 8.")
+        self.order = int(order)
+        self.name = f"fourier{self.order}"
+        names = ["a0"]
+        for k in range(1, self.order + 1):
+            names.extend([f"a{k}", f"b{k}"])
+        names.append("w")
+        self.param_names = tuple(names)
+        self.formula = f"a0 + sum_{{k=1}}^{{{self.order}}} (ak*cos(k*w*x) + bk*sin(k*w*x))"
+
+    def eval(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        w = params[:, -1:]
+        res = np.broadcast_to(params[:, 0:1], (params.shape[0], x.shape[1])).copy()
+        for k in range(1, self.order + 1):
+            ak = params[:, 2 * k - 1 : 2 * k]
+            bk = params[:, 2 * k : 2 * k + 1]
+            arg = k * w * x
+            res += ak * np.cos(arg) + bk * np.sin(arg)
+        return res
+
+    def jacobian(self, x: np.ndarray, params: np.ndarray) -> np.ndarray:
+        b_size = params.shape[0]
+        n_pts = x.shape[1]
+        w = params[:, -1:]
+        jac = np.empty((b_size, n_pts, self.n_params), dtype=np.float64)
+        jac[:, :, 0] = 1.0
+        dw = np.zeros((b_size, n_pts), dtype=np.float64)
+        for k in range(1, self.order + 1):
+            ak = params[:, 2 * k - 1 : 2 * k]
+            bk = params[:, 2 * k : 2 * k + 1]
+            arg = k * w * x
+            cs = np.cos(arg)
+            sn = np.sin(arg)
+            jac[:, :, 2 * k - 1] = cs
+            jac[:, :, 2 * k] = sn
+            dw += k * x * (-ak * sn + bk * cs)
+        jac[:, :, -1] = dw
+        return jac
+
+    def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+        s_g = Sine().guess(x, y)  # A, omega, phi, c
+        b_size = y.shape[0]
+        out = np.zeros((b_size, self.n_params), dtype=np.float64)
+        out[:, 0] = s_g[:, 3]
+        out[:, 1] = 0.0
+        out[:, 2] = s_g[:, 0]
+        out[:, -1] = s_g[:, 1]
+        return out
+
+
 MODEL_REGISTRY: dict[str, Callable[[], Model]] = {
     "linear": Linear,
     "poly1": lambda: Polynomial(1),
@@ -788,6 +1036,16 @@ MODEL_REGISTRY: dict[str, Callable[[], Model]] = {
     "damped_sine": DampedSine,
     "michaelis_menten": MichaelisMenten,
     "mm": MichaelisMenten,
+    "hill": Hill,
+    "arrhenius": Arrhenius,
+    "stretched_exp": StretchedExponential,
+    "kww": StretchedExponential,
+    "weibull": Weibull,
+    "skew_gaussian": AsymmetricGaussian,
+    "bigaussian": AsymmetricGaussian,
+    "fourier1": lambda: Fourier(1),
+    "fourier2": lambda: Fourier(2),
+    "fourier3": lambda: Fourier(3),
 }
 
 
@@ -800,18 +1058,24 @@ def list_models() -> list[str]:
         "poly4",
         "exponential",
         "double_exponential",
+        "stretched_exp",
         "power",
         "gaussian",
         "lorentzian",
         "voigt",
+        "skew_gaussian",
         "gaussian2",
         "gaussian3",
         "lorentzian2",
         "voigt2",
         "logistic",
+        "hill",
+        "michaelis_menten",
+        "weibull",
+        "arrhenius",
         "sine",
         "damped_sine",
-        "michaelis_menten",
+        "fourier2",
     ]
 
 
@@ -831,6 +1095,9 @@ def get_model(model: str | Model | Callable[..., np.ndarray]) -> Model:
         m_peak = re.fullmatch(r"(gaussian|gauss|lorentzian|lorentz|voigt)(\d+)", key)
         if m_peak:
             return MultiPeak(n_peaks=int(m_peak.group(2)), peak_type=m_peak.group(1))
+        m_four = re.fullmatch(r"fourier(\d+)", key)
+        if m_four:
+            return Fourier(order=int(m_four.group(1)))
         # Treat any other string containing 'x' or operators as a custom formula
         return CustomModel.from_expression(model)
     raise TypeError(f"Unsupported model type: {type(model).__name__}")

@@ -5,6 +5,23 @@ All notable changes to `batchfit` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-15
+
+### Added
+- **Global Shared-Parameter Fitting (`batchfit.fit_global`)**: Jointly fit $B$ curves with arbitrary shared global parameters (e.g. shared peak center/width or shared decay rate) and per-curve local parameters, using coupled analytical Jacobians.
+- **Delta-Method 95% Functional Confidence Bands (`result.confidence_band(x_new)`)**: Fast vectorized uncertainty propagation $\text{Var}(\hat{y}(x)) = \text{diag}(J \Sigma J^T)$ for both 1D and batched fits.
+- **Expanded Scientific Model Suite (24+ built-in models with exact analytical Jacobians & auto-guesses)**:
+  - `Hill` (`hill`): 4-parameter pharmacology/biochemistry binding & dose-response
+  - `Arrhenius` (`arrhenius`): Physical chemistry & materials activation kinetics
+  - `StretchedExponential` (`stretched_exp` / `kww`): Kohlrausch-Williams-Watts polymer/FLIM relaxation
+  - `Weibull` (`weibull`): Reliability & cumulative growth curves
+  - `AsymmetricGaussian` (`skew_gaussian` / `bigaussian`): HPLC / chromatography asymmetric peaks
+  - `Fourier` (`fourier1`..`fourier8`): MATLAB `cftool`-style harmonic Fourier series
+  - `RotatedGaussian2D` (`gaussian2d_rot`): Rotated 2D elliptical Gaussian for laser beam profiling & microscopy PSF
+- **Data I/O & Spectroscopy Preprocessing (`batchfit.io`)**: `load_csv`, `save_results` (CSV/JSON), `select_roi`, and `baseline_als` (Asymmetric Least Squares baseline estimation).
+- **Upgraded Interactive `cftool` UI**: ROI X-range slider, ALS baseline toggle, Robust Loss & Multi-Start controls, and interactive **Auto Compare Models** tab.
+- **Complete Docs & Community Health**: `docs/quickstart.md`, `docs/models.md`, `docs/ecosystem.md` (integration guide with PySR, PyMC, emcee, JAX, SciPy), 4-panel `docs/assets/models_gallery.svg`, `CITATION.cff`, and GitHub Issue templates.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

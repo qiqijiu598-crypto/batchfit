@@ -5,6 +5,7 @@
 **Vectorized Batched Levenberg-Marquardt Nonlinear Least-Squares Engine + Open-Source MATLAB `cftool` for Python**
 
 [![CI](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml/badge.svg)](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v1.1.0-6366F1.svg)](https://github.com/qiqijiu598-crypto/batchfit/releases)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![NumPy Only Core](https://img.shields.io/badge/core_deps-NumPy_only-013243.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
@@ -32,7 +33,9 @@ Scientific Python has great single-curve optimizers, yet researchers still hit t
 | Vectorized **batch** LM (`10,000+` curves at once) | ✅ | ❌ (Python loop) | ❌ (Python loop) | ❌ |
 | **Robust** outlier-proof losses (`cauchy`, `huber`, `soft_l1`) | ✅ (batched) | ❌ | ⚠️ (single only) | ✅ (single) |
 | **Multi-start** global fitting (`n_starts=K`) | ✅ (parallel) | ❌ | ❌ | ❌ |
-| **2D Surface** & batched PSF fitting (`fit_surface`) | ✅ (batched) | ⚠️ (manual) | ⚠️ (manual) | ✅ (single) |
+| **Global shared-parameter** fitting (`fit_global`) | ✅ | ❌ | ✅ | ❌ |
+| **Delta-method 95% confidence bands** (`confidence_band`) | ✅ (batched) | ❌ | ⚠️ (single) | ✅ (single) |
+| **2D Surface** & rotated PSF fitting (`fit_surface`) | ✅ (batched) | ⚠️ (manual) | ⚠️ (manual) | ✅ (single) |
 | **Auto model selection** (`batchfit.compare` by BIC/AIC) | ✅ | ❌ | ❌ | ⚠️ (manual) |
 | Built-in **Voigt / Multi-Peak** analytical Jacobians | ✅ | ❌ | ✅ | ⚠️ (partial) |
 | Interactive **web GUI + Generate Code** | ✅ (`batchfit ui`) | ❌ | ❌ | ✅ (paid) |
@@ -148,7 +151,11 @@ Measured with `python benchmarks/bench_vs_scipy.py` (noisy 4-parameter Gaussian 
 
 ## Built-in Scientific Models
 
-All built-in models ship with **vectorized analytical Jacobians** and **automatic initial guess estimators**:
+<img src="docs/assets/models_gallery.svg" alt="batchfit scientific models gallery: ALS baseline + Voigt, damped sine multi-start, Michaelis-Menten, 2D Gaussian PSF" width="100%"/>
+
+<br/>
+
+All built-in models ship with **vectorized analytical Jacobians** and **automatic initial guess estimators** (see full [Model Reference](docs/models.md)):
 
 | Model Name | Formula | Domain |
 |---|---|---|
@@ -166,14 +173,40 @@ All built-in models ship with **vectorized analytical Jacobians** and **automati
 
 ---
 
-## Runnable Examples
+## Documentation & Examples
 
-See [`examples/`](examples/):
-- [`01_hyperspectral_batch.py`](examples/01_hyperspectral_batch.py) — 2,000 cosmic-ray-spiked spectra with robust Cauchy LM
-- [`02_xrd_multipeak_and_compare.py`](examples/02_xrd_multipeak_and_compare.py) — Auto BIC model selection + multi-peak decomposition
-- [`03_microscopy_2d_psf.py`](examples/03_microscopy_2d_psf.py) — Batched 2D Gaussian PSF localization on 500 spots
+- **Guides**: [Quickstart & Preprocessing (ROI / ALS Baseline)](docs/quickstart.md) · [Built-in Models Math Reference](docs/models.md) · [Scientific Ecosystem & Extensibility](docs/ecosystem.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+- **Runnable Examples** ([`examples/`](examples/)):
+  - [`01_hyperspectral_batch.py`](examples/01_hyperspectral_batch.py) — 2,000 cosmic-ray-spiked spectra with robust Cauchy LM
+  - [`02_xrd_multipeak_and_compare.py`](examples/02_xrd_multipeak_and_compare.py) — Auto BIC model selection + multi-peak decomposition
+  - [`03_microscopy_2d_psf.py`](examples/03_microscopy_2d_psf.py) — Batched 2D Gaussian PSF localization on 500 spots
 
 ---
+
+## Roadmap
+
+- [x] Vectorized pure-NumPy batched LM with Nielsen damping & L2-cache chunking
+- [x] Robust batched IRLS losses (`cauchy`, `huber`, `soft_l1`) & parallel multi-start (`n_starts`)
+- [x] Scientific models (`voigt`, `MultiPeak`, `damped_sine`, `michaelis_menten`, 2D `fit_surface`)
+- [x] End-to-end preprocessing (`load_csv`, `save_results`, `select_roi`, `baseline_als`) & `batchfit.compare`
+- [x] Interactive MATLAB `cftool`-style Streamlit UI with 3D surface tab & code export
+- [ ] Optional JAX / CuPy backends & shared-parameter global fitting across spectra
+- [ ] PyPI `v0.3.0` wheel release & hosted Hugging Face Spaces live demo
+
+---
+
+## Citation
+
+If you use `batchfit` in academic work, please use GitHub's **"Cite this repository"** button (powered by [`CITATION.cff`](CITATION.cff)) or:
+
+```bibtex
+@software{batchfit2026,
+  author = {qiqijiu598-crypto},
+  title = {batchfit: Vectorized Batched Levenberg-Marquardt Solver and Interactive Curve Fitting Tool},
+  year = {2026},
+  url = {https://github.com/qiqijiu598-crypto/batchfit}
+}
+```
 
 ## License
 

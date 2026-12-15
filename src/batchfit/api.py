@@ -11,7 +11,7 @@ import numpy as np
 from batchfit.backends import NumPyBackend, TorchBackend
 from batchfit.codegen import generate_code
 from batchfit.models import Model, get_model
-from batchfit.solver import LMSolverResult, batched_lm
+from batchfit.solver import LMSolverResult, _numerical_jacobian, batched_lm
 
 
 @dataclass
@@ -115,6 +115,30 @@ class BatchFitResult:
             raise ValueError(f"x_new must be 1D or 2D, got shape {x_arr.shape}.")
         y_pred = self.model.eval(x_2d, self._raw.params)
         return y_pred if self.is_batch else y_pred[0]
+
+    def confidence_band(
+        self,
+        x_new: np.ndarray,
+        sigma_level: float = 1.959963984540054,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Compute Delta-method functional confidence band ``(y_pred, lower, upper)``.
+
+        Uses ``Var(y_hat(x)) = diag(J(x) @ pcov @ J(x)^T)``. Default ``sigma_level``
+        corresponds to the 95% confidence band.
+        """
+        x_arr = np.asarray(x_new, dtype=np.float64)
+        x_2d = x_arr[None, :] if x_arr.ndim == 1 else x_arr
+        y_pred = self.model.eval(x_2d, self._raw.params)
+        j = self.model.jacobian(x_2d, self._raw.params)
+        if j is None:
+            j = _numerical_jacobian(self.model.eval, x_2d, self._raw.params)
+        var_y = np.einsum("bmp,bpq,bmq->bm", j, self._raw.pcov, j)
+        hw = float(sigma_level) * np.sqrt(np.maximum(var_y, 0.0))
+        lo = y_pred - hw
+        hi = y_pred + hw
+        if self.is_batch:
+            return y_pred, lo, hi
+        return y_pred[0], lo[0], hi[0]
 
     def to_dict(self, index: int | None = None) -> dict[str, Any]:
         """Export fitted parameters and metrics as a plain Python dictionary."""

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "batchfit: Vectorized Batched Levenberg-Marquardt Nonlinear Least-Squares Solver and Interactive Curve Fitting Tool"
+message: "If you use batchfit in academic research or software, please cite it using the metadata below."
+type: software
+authors:
+  - alias: "qiqijiu598-crypto"
+repository-code: "https://github.com/qiqijiu598-crypto/batchfit"
+url: "https://github.com/qiqijiu598-crypto/batchfit"
+license: MIT
+version: "1.1.0"
+date-released: "2026-12-15"
+keywords:
+  - curve-fitting
+  - levenberg-marquardt
+  - nonlinear-least-squares
+  - spectroscopy
+  - scientific-computing
+  - python

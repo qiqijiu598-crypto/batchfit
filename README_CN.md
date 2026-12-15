@@ -5,6 +5,7 @@
 **纯 NumPy 向量化批量 Levenberg-Marquardt 非线性拟合引擎 + 开源版 MATLAB `cftool` 交互工作台**
 
 [![CI](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml/badge.svg)](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v1.1.0-6366F1.svg)](https://github.com/qiqijiu598-crypto/batchfit/releases)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
 [![NumPy Only Core](https://img.shields.io/badge/core_deps-NumPy_only-013243.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
@@ -105,7 +106,18 @@ batchfit ui
 | 1,000 | 100 | 55.8 | 146.7 | **2.6x** | 17,934 | 0.99471 |
 | 5,000 | 100 | 280.9 | 747.8 | **2.7x** | 17,798 | 0.99452 |
 
-更多完整科研示例请见 [`examples/`](examples/) 目录。
+## 科研模型与预处理全家桶
+
+<img src="docs/assets/models_gallery.svg" alt="batchfit 科研模型展示：ALS基线+Voigt、阻尼振荡、米氏方程、2D高斯PSF" width="100%"/>
+
+<br/>
+
+- 完整文档：[快速上手与光谱预处理（CSV / ROI / ALS 基线扣除）](docs/quickstart.md) · [内置模型数学公式手册](docs/models.md) · [科研生态与扩展指南（PySR / PyMC / JAX / SciPy）](docs/ecosystem.md) · [更新日志](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+- 完整科研脚本示例见 [`examples/`](examples/) 目录。
+
+## 学术引用
+
+如果在论文或科研项目中使用了 `batchfit`，可以直接点击仓库右侧栏的 **Cite this repository**（已内置 [`CITATION.cff`](CITATION.cff)）。
 
 ## 开源协议
 

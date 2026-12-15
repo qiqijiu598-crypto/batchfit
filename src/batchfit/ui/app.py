@@ -234,6 +234,20 @@ def main() -> None:
         f"Loaded **{'Batch' if is_batch else 'Single Curve'}**: {n_curves:,} curve(s) × {n_points} pts"
     )
 
+    with st.sidebar.expander("Preprocess (ROI / ALS Baseline)"):
+        x_lo_all, x_hi_all = float(np.nanmin(x)), float(np.nanmax(x))
+        roi_min, roi_max = st.slider(
+            "X range (ROI)",
+            min_value=x_lo_all,
+            max_value=x_hi_all,
+            value=(x_lo_all, x_hi_all),
+        )
+        if roi_min > x_lo_all or roi_max < x_hi_all:
+            x, y = batchfit.select_roi(x, y, x_min=roi_min, x_max=roi_max)
+        apply_als = st.checkbox("Subtract ALS baseline (Raman/XRD)", value=False)
+        if apply_als:
+            y = y - batchfit.baseline_als(y, lam=1e5, p=0.01)
+
     # ---- Sidebar: Model Selection ----
     st.sidebar.header("2. Model")
     builtin_names = list_models()
@@ -277,7 +291,10 @@ def main() -> None:
             highs.append(hi)
         bounds_val = (np.asarray(lows, dtype=np.float64), np.asarray(highs, dtype=np.float64))
 
-    with st.sidebar.expander("Advanced LM settings"):
+    with st.sidebar.expander("Advanced LM / Robust / Multi-Start"):
+        loss_fn = st.selectbox("Loss function", ["linear", "cauchy", "huber", "soft_l1"], index=0)
+        f_scale = st.number_input("Robust f_scale", value=0.5, min_value=1e-4, format="%.3f")
+        n_starts = st.slider("Multi-start restarts (n_starts)", 1, 16, 1)
         max_iter = st.slider("Max iterations", 10, 500, 100, step=10)
         ftol_exp = st.slider("Tolerance (10^k)", -12, -4, -8)
         ftol = 10.0 ** ftol_exp
@@ -292,6 +309,9 @@ def main() -> None:
             y,
             p0=p0_override,
             bounds=bounds_val,
+            loss=loss_fn,
+            f_scale=f_scale,
+            n_starts=n_starts,
             max_iter=max_iter,
             ftol=ftol,
             xtol=ftol,
@@ -319,10 +339,11 @@ def main() -> None:
         k5.metric("RMSE", f"{result.rmse:.4g}")
 
     # ---- Main Tabs ----
-    tab_plot, tab_table, tab_code, tab_surface, tab_bench = st.tabs(
+    tab_plot, tab_table, tab_cmp, tab_code, tab_surface, tab_bench = st.tabs(
         [
             "📊 Curve & Residuals",
             "📋 Parameters & GoF",
+            "🏆 Auto Compare",
             "💻 Generate Code",
             "🌐 2D Surface Fit",
             "⚡ Batch Benchmark",
@@ -435,6 +456,18 @@ def main() -> None:
                 file_name=f"batchfit_{model.name}_results.csv",
                 mime="text/csv",
             )
+
+    with tab_cmp:
+        st.subheader("Automatic Model Selection (`batchfit.compare`)")
+        st.caption("Fit multiple candidate models and rank them by BIC, AIC, RMSE, or Adjusted R².")
+        cmp_crit = st.selectbox("Ranking criterion", ["bic", "aic", "rmse", "adj_r2"], index=0)
+        default_cands = ["linear", "poly2", "poly3", "exponential", "gaussian", "lorentzian", "voigt", "logistic"]
+        cand_models = st.multiselect("Candidate models", list_models(), default=default_cands)
+        if st.button("🏆 Compare Selected Models", type="primary") and cand_models:
+            y_cmp = y[0] if is_batch else y
+            cmp_res = batchfit.compare(x, y_cmp, models=cand_models, criterion=cmp_crit, loss=loss_fn, f_scale=f_scale)
+            st.success(f"Best model by **{cmp_crit.upper()}**: `{cmp_res.best.model.name}` ({cmp_res.best.model.formula})")
+            st.code(cmp_res.summary(), language="text")
 
     with tab_code:
         st.subheader("Reproducible Python Script")
