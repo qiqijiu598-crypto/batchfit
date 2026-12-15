@@ -257,8 +257,16 @@ class Gaussian(Model):
 
     def guess(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
         x_b = np.broadcast_to(x, y.shape)
-        c = np.nanpercentile(y, 10, axis=1)
-        y_adj = y - c[:, None]
+        # 3-point median filter suppresses single-pixel cosmic-ray spikes in peak detection
+        if y.shape[1] >= 3:
+            y_med = y.copy()
+            y_med[:, 1:-1] = np.median(
+                np.stack([y[:, :-2], y[:, 1:-1], y[:, 2:]], axis=-1), axis=-1
+            )
+        else:
+            y_med = y
+        c = np.nanpercentile(y_med, 10, axis=1)
+        y_adj = y_med - c[:, None]
         peak_idx = np.nanargmax(np.abs(y_adj), axis=1)
         rows = np.arange(y.shape[0])
         amp = y_adj[rows, peak_idx]

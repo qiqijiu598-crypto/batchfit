@@ -124,3 +124,39 @@ def test_custom_surface_expression():
     assert res.converged
     np.testing.assert_allclose(res.params, [2.0, -1.5, 0.5, 3.0], atol=1e-4)
     assert "gaussian2d" in list_surface_models()
+
+
+@pytest.mark.parametrize("loss_name", ["huber", "soft_l1", "cauchy"])
+def test_robust_loss_ignores_cosmic_ray_outliers(loss_name):
+    x = np.linspace(-5.0, 5.0, 100)
+    true_p = np.array([3.5, 0.5, 1.0, 0.2])
+    y = true_p[0] * np.exp(-0.5 * ((x - true_p[1]) / true_p[2]) ** 2) + true_p[3]
+    y_spiked = y.copy()
+    y_spiked[[15, 50, 82]] += 8.0  # huge outliers
+
+    res_ls = batchfit.fit("gaussian", x, y_spiked, loss="linear")
+    res_rob = batchfit.fit("gaussian", x, y_spiked, loss=loss_name, f_scale=0.25)
+
+    err_ls = np.linalg.norm(res_ls.params - true_p)
+    err_rob = np.linalg.norm(res_rob.params - true_p)
+    assert err_rob < err_ls
+    assert err_rob < 0.25
+
+
+def test_multi_start_improves_bad_initial_guess():
+    x = np.linspace(0.0, 6.0, 100)
+    y = 3.0 * np.exp(-0.4 * x) * np.sin(2.5 * x + 0.3) + 0.1
+    # Deliberately poor p0 with wrong frequency
+    res_multi = batchfit.fit("damped_sine", x, y, p0=[2.0, 0.2, 1.8, 0.0, 0.0], n_starts=12, start_scale=0.4)
+    assert res_multi.r2 > 0.999
+
+
+def test_compare_selects_true_model_by_bic():
+    rng = np.random.default_rng(1)
+    x = np.linspace(-5.0, 5.0, 120)
+    y = 4.0 * np.exp(-0.5 * ((x - 0.3) / 1.0) ** 2) + 0.2 + rng.normal(0, 0.04, size=x.shape)
+
+    cmp = batchfit.compare(x, y, models=["linear", "poly3", "exponential", "gaussian", "lorentzian"], criterion="bic")
+    assert cmp.best.model.name == "gaussian"
+    assert "Best model: gaussian" in cmp.summary()
+

@@ -1,6 +1,6 @@
 """batchfit — Vectorized batched Levenberg-Marquardt solver + interactive cftool UI."""
 
-from batchfit.api import BatchFitResult, fit
+from batchfit.api import BatchFitResult, ComparisonResult, compare, fit
 from batchfit.backends import NumPyBackend, TorchBackend, get_backend
 from batchfit.codegen import generate_code
 from batchfit.models import (
@@ -40,9 +40,11 @@ __version__ = "0.1.0"
 __all__ = [
     "__version__",
     "fit",
+    "compare",
     "fit_surface",
     "batched_lm",
     "BatchFitResult",
+    "ComparisonResult",
     "SurfaceFitResult",
     "LMSolverResult",
     "Model",

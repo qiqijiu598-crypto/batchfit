@@ -126,6 +126,35 @@ def _prepare_weights(
     return 1.0 / (sig * sig)
 
 
+def _robust_loss(
+    w_r2: np.ndarray,
+    loss: str,
+    f_scale: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute robust loss rho(z) * f_scale^2 and IRLS weight multiplier rho'(z).
+
+    ``w_r2`` is ``weights * r^2`` of shape ``(B, N)``.
+    """
+    if loss == "linear":
+        return w_r2, np.ones_like(w_r2)
+    fs2 = f_scale * f_scale
+    z = w_r2 / fs2
+    if loss == "soft_l1":
+        sq = np.sqrt(1.0 + z)
+        return 2.0 * (sq - 1.0) * fs2, 1.0 / sq
+    if loss == "huber":
+        mask = z <= 1.0
+        sq = np.sqrt(np.maximum(z, 1.0))
+        rho = np.where(mask, z, 2.0 * sq - 1.0) * fs2
+        rho_d = np.where(mask, 1.0, 1.0 / sq)
+        return rho, rho_d
+    if loss == "cauchy":
+        return np.log1p(z) * fs2, 1.0 / (1.0 + z)
+    raise ValueError(
+        f"Unknown loss {loss!r}. Supported losses: 'linear', 'soft_l1', 'huber', 'cauchy'."
+    )
+
+
 def batched_lm(
     func: ModelFunc,
     x: np.ndarray,
@@ -135,6 +164,8 @@ def batched_lm(
     bounds: tuple[np.ndarray | float, np.ndarray | float] | None = None,
     sigma: np.ndarray | None = None,
     absolute_sigma: bool = False,
+    loss: str = "linear",
+    f_scale: float = 1.0,
     max_iter: int = 100,
     ftol: float = 1e-8,
     xtol: float = 1e-8,
@@ -216,6 +247,8 @@ def batched_lm(
                     bounds=bounds,
                     sigma=sig_c,
                     absolute_sigma=absolute_sigma,
+                    loss=loss,
+                    f_scale=f_scale,
                     max_iter=max_iter,
                     ftol=ftol,
                     xtol=xtol,
@@ -303,7 +336,11 @@ def batched_lm(
     y_hat = np.asarray(func(x_2d, params), dtype=np.float64)
     y_hat = np.where(valid_mask, y_hat, 0.0)
     res = y_hat - y_clean  # (B, N)
-    cost = 0.5 * np.sum(weights * res * res, axis=1)  # (B,)
+    loss_key = loss.lower().strip()
+    if f_scale <= 0:
+        raise ValueError("f_scale must be strictly positive.")
+    rho_val, irls_mult = _robust_loss(weights * res * res, loss_key, f_scale)
+    cost = 0.5 * np.sum(rho_val, axis=1)  # (B,)
 
     lam = np.full(batch_size, float(damping_init), dtype=np.float64)
     nu = np.full(batch_size, 2.0, dtype=np.float64)
@@ -329,7 +366,8 @@ def batched_lm(
             x_rec = x_2d if x_shared else x_2d[rec_idx]
             J_rec = _eval_jac(x_rec, params[rec_idx])  # (B_rec, N, P)
             J_rec = np.where(valid_mask[rec_idx, :, None], J_rec, 0.0)
-            Jw = J_rec * weights[rec_idx, :, None]
+            eff_w = weights[rec_idx] * irls_mult[rec_idx]
+            Jw = J_rec * eff_w[:, :, None]
             Jw_T = Jw.swapaxes(1, 2)  # (B_rec, P, N)
             H_all[rec_idx] = Jw_T @ J_rec
             g_all[rec_idx] = (Jw_T @ res[rec_idx, :, None]).squeeze(-1)
@@ -379,7 +417,10 @@ def batched_lm(
         y_trial = np.asarray(func(x_act, p_trial), dtype=np.float64)
         y_trial = np.where(valid_mask[active_idx], y_trial, 0.0)
         res_trial = y_trial - y_clean[active_idx]
-        cost_trial = 0.5 * np.sum(weights[active_idx] * res_trial * res_trial, axis=1)
+        rho_trial, irls_trial = _robust_loss(
+            weights[active_idx] * res_trial * res_trial, loss_key, f_scale
+        )
+        cost_trial = 0.5 * np.sum(rho_trial, axis=1)
 
         cost_act = cost[active_idx]
         d_cost = cost_act - cost_trial
@@ -399,6 +440,7 @@ def batched_lm(
             y_hat[acc_global] = y_trial[acc_local]
             res[acc_global] = res_trial[acc_local]
             cost[acc_global] = cost_trial[acc_local]
+            irls_mult[acc_global] = irls_trial[acc_local]
             need_jac[acc_global] = True
 
             # Nielsen smooth damping decrease

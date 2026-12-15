@@ -232,6 +232,11 @@ def fit(
     bounds: tuple[Any, Any] | None = None,
     sigma: np.ndarray | None = None,
     absolute_sigma: bool = False,
+    loss: str = "linear",
+    f_scale: float = 1.0,
+    n_starts: int = 1,
+    start_scale: float = 0.25,
+    seed: int = 0,
     max_iter: int = 100,
     ftol: float = 1e-8,
     xtol: float = 1e-8,
@@ -244,7 +249,7 @@ def fit(
     Parameters
     ----------
     model : str, Model, or callable
-        Built-in model name (e.g. ``"gaussian"``, ``"exponential"``, ``"poly3"``),
+        Built-in model name (e.g. ``"gaussian"``, ``"voigt"``, ``"gaussian2"``),
         math expression string (e.g. ``"a * exp(-b * x) + c"``), :class:`Model`
         instance, or Python function ``f(x, p0, p1, ...)``.
     x : np.ndarray
@@ -260,6 +265,18 @@ def fit(
         1-sigma uncertainties for weighted least squares.
     absolute_sigma : bool, default=False
         Whether ``sigma`` represents absolute standard deviations.
+    loss : {"linear", "soft_l1", "huber", "cauchy"}, default="linear"
+        Robust loss function for outlier-resistant fitting via vectorized IRLS.
+    f_scale : float, default=1.0
+        Soft margin between inlier and outlier residuals for robust losses.
+    n_starts : int, default=1
+        Number of multi-start initializations per curve run in parallel. When
+        ``n_starts > 1``, ``n_starts - 1`` perturbed guesses are solved alongside
+        ``p0`` and the lowest-cost solution per curve is returned.
+    start_scale : float, default=0.25
+        Relative perturbation scale used for multi-start initializations.
+    seed : int, default=0
+        RNG seed for multi-start perturbations.
     max_iter : int, default=100
         Maximum LM iterations.
     ftol, xtol, gtol : float, default=1e-8
@@ -289,29 +306,99 @@ def fit(
         raise ValueError(f"y must be 1D or 2D, got shape {y_arr.shape}.")
 
     p0_arr = mdl.guess(x_2d, y_2d) if p0 is None else np.asarray(p0, dtype=np.float64)
+    if p0_arr.ndim == 1:
+        p0_2d = np.broadcast_to(p0_arr[None, :], (y_2d.shape[0], p0_arr.shape[0])).copy()
+    else:
+        p0_2d = p0_arr.copy()
 
     eff_bounds = bounds if bounds is not None else mdl.default_bounds()
 
     # Use analytical Jacobian if model provides one
-    sample_jac = mdl.jacobian(x_2d[:1, :1], p0_arr[:1] if p0_arr.ndim == 2 else p0_arr[None, :])
+    sample_jac = mdl.jacobian(x_2d[:1, :1], p0_2d[:1])
     jac_fn = mdl.jacobian if sample_jac is not None else None
 
-    raw = batched_lm(
-        func=mdl.eval,
-        x=x_arr,
-        y=y_2d,
-        p0=p0_arr,
-        jac=jac_fn,
-        bounds=eff_bounds,
-        sigma=sigma,
-        absolute_sigma=absolute_sigma,
-        max_iter=max_iter,
-        ftol=ftol,
-        xtol=xtol,
-        gtol=gtol,
-        damping_init=damping_init,
-        backend=backend,
-    )
+    if n_starts < 1:
+        raise ValueError("n_starts must be >= 1.")
+
+    if n_starts == 1:
+        raw = batched_lm(
+            func=mdl.eval,
+            x=x_arr,
+            y=y_2d,
+            p0=p0_2d,
+            jac=jac_fn,
+            bounds=eff_bounds,
+            sigma=sigma,
+            absolute_sigma=absolute_sigma,
+            loss=loss,
+            f_scale=f_scale,
+            max_iter=max_iter,
+            ftol=ftol,
+            xtol=xtol,
+            gtol=gtol,
+            damping_init=damping_init,
+            backend=backend,
+        )
+    else:
+        # Vectorized multi-start global optimization: solve (B * K) curves in one batch
+        b_size, n_params = p0_2d.shape
+        rng = np.random.default_rng(seed)
+        scales = np.maximum(np.abs(p0_2d), 0.5) * float(start_scale)
+        p0_rep = np.repeat(p0_2d, n_starts, axis=0)
+        noise = rng.normal(0.0, 1.0, size=(b_size, n_starts, n_params))
+        noise[:, 0, :] = 0.0  # Keep exact initial guess as start #0
+        p0_multi = p0_rep + (noise * scales[:, None, :]).reshape(b_size * n_starts, n_params)
+
+        y_multi = np.repeat(y_2d, n_starts, axis=0)
+        x_multi = x_arr if x_arr.ndim == 1 else np.repeat(x_arr, n_starts, axis=0)
+        sig_multi = None
+        if sigma is not None:
+            sig_a = np.asarray(sigma, dtype=np.float64)
+            sig_multi = sig_a if sig_a.ndim == 1 else np.repeat(sig_a, n_starts, axis=0)
+
+        raw_all = batched_lm(
+            func=mdl.eval,
+            x=x_multi,
+            y=y_multi,
+            p0=p0_multi,
+            jac=jac_fn,
+            bounds=eff_bounds,
+            sigma=sig_multi,
+            absolute_sigma=absolute_sigma,
+            loss=loss,
+            f_scale=f_scale,
+            max_iter=max_iter,
+            ftol=ftol,
+            xtol=xtol,
+            gtol=gtol,
+            damping_init=damping_init,
+            backend=backend,
+        )
+
+        # Pick lowest weighted_rss start for each original curve
+        scores = raw_all.weighted_rss.reshape(b_size, n_starts)
+        scores = np.where(np.isfinite(scores), scores, np.inf)
+        best_k = np.argmin(scores, axis=1)
+        best_idx = np.arange(b_size) * n_starts + best_k
+        raw = LMSolverResult(
+            params=raw_all.params[best_idx],
+            pcov=raw_all.pcov[best_idx],
+            perr=raw_all.perr[best_idx],
+            ci95=raw_all.ci95[best_idx],
+            residuals=raw_all.residuals[best_idx],
+            y_hat=raw_all.y_hat[best_idx],
+            rss=raw_all.rss[best_idx],
+            weighted_rss=raw_all.weighted_rss[best_idx],
+            rmse=raw_all.rmse[best_idx],
+            mae=raw_all.mae[best_idx],
+            r2=raw_all.r2[best_idx],
+            adj_r2=raw_all.adj_r2[best_idx],
+            aic=raw_all.aic[best_idx],
+            bic=raw_all.bic[best_idx],
+            n_iter=raw_all.n_iter[best_idx],
+            converged=raw_all.converged[best_idx],
+            status=raw_all.status[best_idx],
+        )
 
     backend_name = backend if isinstance(backend, str) else backend.name
 
@@ -326,3 +413,87 @@ def fit(
         max_iter=max_iter,
         ftol=ftol,
     )
+
+
+@dataclass
+class ComparisonResult:
+    """Ranked model comparison returned by :func:`batchfit.compare`."""
+
+    criterion: str
+    ranked: list[BatchFitResult]
+
+    @property
+    def best(self) -> BatchFitResult:
+        return self.ranked[0]
+
+    def summary(self) -> str:
+        lines = [
+            f"batchfit Model Comparison (ranked by {self.criterion.upper()})",
+            "-" * 74,
+            f"{'Rank':<5} {'Model':<18} {'R²':>10} {'Adj R²':>10} {'RMSE':>10} {'AIC':>10} {'BIC':>10}",
+            "-" * 74,
+        ]
+        for idx, res in enumerate(self.ranked, start=1):
+            r2_v = float(np.nanmedian(res.r2)) if res.is_batch else float(res.r2)
+            ar2_v = float(np.nanmedian(res.adj_r2)) if res.is_batch else float(res.adj_r2)
+            rmse_v = float(np.nanmedian(res.rmse)) if res.is_batch else float(res.rmse)
+            aic_v = float(np.nanmedian(res.aic)) if res.is_batch else float(res.aic)
+            bic_v = float(np.nanmedian(res.bic)) if res.is_batch else float(res.bic)
+            marker = " *" if idx == 1 else ""
+            lines.append(
+                f"{idx:<5} {res.model.name:<18} {r2_v:>10.5f} {ar2_v:>10.5f} "
+                f"{rmse_v:>10.4g} {aic_v:>10.2f} {bic_v:>10.2f}{marker}"
+            )
+        lines.append("-" * 74)
+        lines.append(f"Best model: {self.best.model.name} ({self.best.model.formula})")
+        return "\n".join(lines)
+
+
+def compare(
+    x: np.ndarray,
+    y: np.ndarray,
+    models: list[str | Model] | None = None,
+    criterion: str = "bic",
+    **fit_kwargs: Any,
+) -> ComparisonResult:
+    """Fit multiple candidate models and rank them by BIC, AIC, RMSE, or Adj R².
+
+    Parameters
+    ----------
+    x, y : np.ndarray
+        Data arrays (1D single curve or 2D batch).
+    models : list of str or Model, optional
+        Candidate models to compare. Defaults to a broad scientific suite:
+        ``["linear", "poly2", "poly3", "exponential", "gaussian", "lorentzian", "voigt", "logistic"]``.
+    criterion : {"bic", "aic", "rmse", "adj_r2", "r2"}, default="bic"
+        Metric used to rank models (lower is better for BIC/AIC/RMSE; higher for R²/Adj R²).
+    **fit_kwargs
+        Extra keyword arguments forwarded to :func:`batchfit.fit`.
+    """
+    candidates = models or [
+        "linear",
+        "poly2",
+        "poly3",
+        "exponential",
+        "gaussian",
+        "lorentzian",
+        "voigt",
+        "logistic",
+    ]
+    crit = criterion.lower().strip()
+    if crit not in ("bic", "aic", "rmse", "adj_r2", "r2"):
+        raise ValueError(f"Unknown criterion {criterion!r}. Choose from bic, aic, rmse, adj_r2, r2.")
+
+    results: list[BatchFitResult] = []
+    for m in candidates:
+        results.append(fit(m, x, y, **fit_kwargs))
+
+    def _score(res: BatchFitResult) -> float:
+        val = getattr(res, crit)
+        s = float(np.nanmedian(val)) if res.is_batch else float(val)
+        if not np.isfinite(s):
+            return float("inf")
+        return -s if crit in ("r2", "adj_r2") else s
+
+    ranked = sorted(results, key=_score)
+    return ComparisonResult(criterion=crit, ranked=ranked)
