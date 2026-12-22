@@ -1,0 +1,24 @@
+{
+ "$schema":"https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+ "name":"batchfit",
+ "version":"1.3.0",
+ "description":"Fit numeric CSV or TSV series and inspect compact diagnostics without printing raw rows.",
+ "author":{"name":"qiqijiu598-crypto","url":"https://github.com/qiqijiu598-crypto"},
+ "repository":"https://github.com/qiqijiu598-crypto/batchfit",
+ "homepage":"https://qiqijiu598-crypto.github.io/batchfit/",
+ "license":"MIT",
+ "keywords":["science","curve-fitting","statistics"],
+ "extensions":{"com.openai":{"interface":{
+   "displayName":"Batchfit",
+   "shortDescription":"Fit curves from spreadsheets",
+   "longDescription":"Fit linear, exponential or Gaussian curves in a user-selected numeric CSV or TSV. Review fit quality, failed fits and high-error series in compact form. The included script needs Python 3.10+ and NumPy. It makes no network calls.",
+   "developerName":"qiqijiu598-crypto",
+   "category":"Productivity",
+   "websiteURL":"https://qiqijiu598-crypto.github.io/batchfit/",
+   "supportURL":"https://github.com/qiqijiu598-crypto/batchfit/issues",
+   "privacyPolicyURL":"https://github.com/qiqijiu598-crypto/batchfit/blob/main/docs/assistant.md#privacy",
+   "defaultPrompt":["Fit straight lines to my attached CSV and show the three highest RMSEs.","Fit Gaussian peaks to the selected TSV and count failed fits."],
+   "composerIcon":"./assets/icon.png",
+   "logo":"./assets/icon.png"
+ }}}
+}

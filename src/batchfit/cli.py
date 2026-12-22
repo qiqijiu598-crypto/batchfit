@@ -22,8 +22,7 @@ def _cmd_ui(args: argparse.Namespace) -> int:
         import streamlit  # noqa: F401
     except ImportError:
         print(
-            "UI dependencies are not installed.\n"
-            "Install them with: pip install \"batchfit[ui]\"",
+            'UI dependencies are not installed.\nInstall them with: pip install "batchfit[ui]"',
             file=sys.stderr,
         )
         return 1
@@ -52,7 +51,11 @@ def _cmd_bench(args: argparse.Namespace) -> int:
     mus = rng.uniform(-1.5, 1.5, size=(b, 1))
     sigs = rng.uniform(0.5, 1.5, size=(b, 1))
     offs = rng.uniform(0.0, 0.8, size=(b, 1))
-    y = amps * np.exp(-0.5 * ((x[None, :] - mus) / sigs) ** 2) + offs + rng.normal(0, 0.08, size=(b, n))
+    y = (
+        amps * np.exp(-0.5 * ((x[None, :] - mus) / sigs) ** 2)
+        + offs
+        + rng.normal(0, 0.08, size=(b, n))
+    )
 
     # Warmup
     batchfit.fit("gaussian", x, y[:10])
@@ -63,7 +66,9 @@ def _cmd_bench(args: argparse.Namespace) -> int:
 
     print(f"batchfit benchmark: {b:,} Gaussian curves x {n} points")
     print(f"  batchfit (vectorized): {t_batch * 1000:8.2f} ms  ({b / t_batch:,.0f} curves/s)")
-    print(f"  converged: {int(np.sum(res.converged))}/{b} | median R² = {float(np.median(res.r2)):.6f}")
+    print(
+        f"  converged: {int(np.sum(res.converged))}/{b} | median R² = {float(np.median(res.r2)):.6f}"
+    )
 
     try:
         from scipy.optimize import curve_fit
@@ -85,6 +90,15 @@ def _cmd_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_summary(args: argparse.Namespace) -> int:
+    try:
+        print(batchfit.summarize_file(args.path, model=args.model, limit=args.limit))
+    except (ValueError, OSError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="batchfit",
@@ -102,6 +116,12 @@ def main(argv: list[str] | None = None) -> int:
     p_bench.add_argument("--curves", type=int, default=2000, help="Number of curves in batch.")
     p_bench.add_argument("--points", type=int, default=100, help="Points per curve.")
     p_bench.set_defaults(func=_cmd_bench)
+
+    p_summary = sub.add_parser("summary", help="Fit CSV/TSV locally and emit compact JSON")
+    p_summary.add_argument("path", type=Path)
+    p_summary.add_argument("--model", choices=["linear", "gaussian", "exponential"], required=True)
+    p_summary.add_argument("--limit", type=int, default=3)
+    p_summary.set_defaults(func=_cmd_summary)
 
     args = parser.parse_args(argv)
     if not hasattr(args, "func"):

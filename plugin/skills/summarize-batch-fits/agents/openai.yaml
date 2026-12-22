@@ -1,0 +1,3 @@
+interface:
+  display_name: "Batchfit curve summaries"
+  short_description: "Fit numeric tables and review compact diagnostics"

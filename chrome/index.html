@@ -58,6 +58,13 @@
       <select id="series"></select
     ></label>
     <p id="formula"></p>
+    <details id="brief">
+      <summary data-t="brief"></summary>
+      <p data-t="notice"></p>
+      <textarea id="preview" readonly aria-label="JSON"></textarea>
+      <button id="copy" data-t="copy"></button>
+      <span id="feedback" role="status"></span>
+    </details>
     <canvas width="1200" height="560" id="plot"></canvas>
     <p>
       <strong>●</strong> <span data-t="obs"></span>　<em>━</em>
@@ -77,6 +84,6 @@
     target="_blank"
     rel="noopener"
     >GitHub ↗</a
-  >　·　<a href="privacy.html">Privacy / 隐私</a>　·　Curve Lab 0.2.0
+  >　·　<a href="privacy.html">Privacy / 隐私</a>　·　Curve Lab 0.3.0
 </footer>
 <script type="module" src="app.mjs"></script>

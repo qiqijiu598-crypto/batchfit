@@ -2,9 +2,19 @@
 
 **用浏览器快速检查数据，用 Python 批量拟合曲线。** 从 Excel、CSV 或 TSV 导入多条曲线，比较模型，导出参数和误差。Python 版还支持多峰光谱、共享参数、鲁棒拟合和二维曲面。
 
-[在线体验](https://qiqijiu598-crypto.github.io/batchfit/) · [下载 Chrome 插件](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.2.0/batchfit-chrome-0.2.0.zip) · [安装说明](docs/chrome.md) · [English](README.md) · [更新记录](CHANGELOG.md)
+[在线体验](https://qiqijiu598-crypto.github.io/batchfit/) · [下载 Chrome 插件](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.3.0/batchfit-chrome-0.3.0.zip) · [安装说明](docs/chrome.md) · [English](README.md) · [更新记录](CHANGELOG.md)
 
-**Python 1.2.0  ·  Chrome / 网页版 0.2.0  ·  MIT**
+**Python 1.3.0  ·  Chrome / 网页版 0.3.0  ·  MIT**
+
+## 1.3 新功能 · 给 GPT 的拟合摘要
+
+[打开在线版](https://qiqijiu598-crypto.github.io/batchfit/) → 选择示例或导入数据 → 拟合 → 展开 **GPT 摘要** → 检查并复制到对话中。摘要包含模型、误差统计和当前曲线的系数。文件名、表头和逐行观测值不会复制。
+
+[插件 ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.3.0/batchfit-plugin-1.3.0.zip) · [使用方法、数据边界和 token 实测](docs/assistant.md)
+
+这是供 ChatGPT 和 Codex 使用的技能插件包，尚未在官方目录上架。只用在线摘要无需安装插件。模拟数据测试中，20 条曲线各 100 点的 CSV 为 10,542 个 token，Python 摘要为 125 个。小表可能变长，摘要也不能替代原始数据复算。
+
+![预览当前曲线的摘要](docs/assets/summary.png)
 
 ![切换海温、退水、光谱、标准曲线和污染物衰减示例](docs/assets/curve-lab.gif)
 

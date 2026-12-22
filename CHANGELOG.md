@@ -5,6 +5,13 @@ All notable changes to `batchfit` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-22
+
+- Curve Lab 0.3.0 adds eight-language summary previews and manual copying.
+- Python adds compact_summary, summarize_file and the batchfit summary command.
+- A skills-only plugin ZIP bundles the Python solver and a constrained CSV/TSV runner.
+- Added a reproducible token benchmark, summary tests and privacy guidance.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

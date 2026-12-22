@@ -58,3 +58,18 @@ test("BIC selects trends, recession and single peaks", () => {
   );
   for (const row of out) assert.ok(row.values[4] < 0.001);
 });
+import { brief } from "../chrome/brief.mjs";
+test("GPT summary drops row data and column names and distinguishes BIC from RMSE", () => {
+  const rows = analyze(
+    "x,secret,other\n1,2,3\n2,4,6\n3,6,9\n4,8,12\n5,10,15",
+    "auto",
+  );
+  const text = brief(rows, "auto", 1, "m+c*x");
+  assert.ok(!text.includes("secret") && !text.includes("other"));
+  const obj = JSON.parse(text);
+  assert.equal(obj.selected.id1, 2);
+  assert.equal(obj.selected.coefficients.c, 3);
+  assert.equal(obj.median_rmse, 0);
+  assert.equal(obj.model_counts.linear, 2);
+  assert.equal(obj.selected.rmse, 0);
+});

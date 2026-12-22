@@ -2,9 +2,17 @@
 
 **Explore curves in your browser and fit batches in Python.** Open a spreadsheet, compare models and export coefficients and errors. Use Python for overlapping peaks, shared parameters, robust losses and 2D surfaces.
 
-[Try Curve Lab](https://qiqijiu598-crypto.github.io/batchfit/) · [Download Chrome ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.2.0/batchfit-chrome-0.2.0.zip) · [Setup guide](docs/chrome.md) · [简体中文](README_CN.md) · [Changelog](CHANGELOG.md)
+[Try Curve Lab](https://qiqijiu598-crypto.github.io/batchfit/) · [Download Chrome ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.3.0/batchfit-chrome-0.3.0.zip) · [Setup guide](docs/chrome.md) · [简体中文](README_CN.md) · [Changelog](CHANGELOG.md)
 
-**Python 1.2.0  ·  Chrome / Web 0.2.0  ·  MIT**
+**Python 1.3.0  ·  Chrome / Web 0.3.0  ·  MIT**
+
+## New in 1.3 · Compact fit summaries
+
+[Open Curve Lab](https://qiqijiu598-crypto.github.io/batchfit/), fit a table, expand **GPT summary**, then review and copy the result. The preview reports model counts, RMSE and selected coefficients without row data or column names. No account or API key is required for this workflow.
+
+[Skills-only plugin ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.3.0/batchfit-plugin-1.3.0.zip) · [CLI, privacy and token benchmark](docs/assistant.md)
+
+The ChatGPT and Codex plugin package is available for evaluation and has no official directory listing yet. On 20 simulated series of 100 points, the CSV used 10,542 tokens and the Python summary used 125. Small tables can grow. Summaries omit information needed to reproduce a fit.
 
 ![Curve Lab with sea temperature, flow, spectra, calibration and pollutant examples](docs/assets/curve-lab.gif)
 

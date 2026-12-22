@@ -1,3 +1,4 @@
+import { brief } from "./brief.mjs";
 import { readSheet, workbook } from "./excel.mjs";
 import { analyze, exportCSV } from "./fit.mjs";
 import { labels } from "./labels.mjs";
@@ -39,6 +40,8 @@ translate();
 function clear(key) {
   revision++;
   results = null;
+  $("preview").value = "";
+  $("feedback").textContent = "";
   $("results").hidden = true;
   error = key;
   $("error").textContent = key ? t(key) : "";
@@ -58,6 +61,13 @@ function draw() {
     decay: "m + c exp(−(x−x₀)/w)",
     gaussian: "m + c exp(−½((x−x₀)/w)²)",
   };
+  $("feedback").textContent = "";
+  $("preview").value = brief(
+    results,
+    model.value,
+    series.selectedIndex,
+    formula[key],
+  );
   $("formula").textContent = t(key) + "   ·   y = " + formula[key];
   document
     .querySelectorAll("tbody tr")
@@ -160,6 +170,17 @@ function run() {
   draw();
 }
 $("run").onclick = run;
+$("copy").onclick = async () => {
+  const text = $("preview").value;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (text === $("preview").value) $("feedback").textContent = t("copied");
+  } catch {
+    $("preview").select();
+    $("feedback").textContent = t("manual");
+  }
+};
 $("save").onclick = () => {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(

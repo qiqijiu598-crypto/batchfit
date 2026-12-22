@@ -1,6 +1,8 @@
-# batchfit for Chrome · 0.2.0
+# batchfit for Chrome · 0.3.0
 
 [English](#english) · [简体中文](#简体中文) · [日本語](#日本語) · [Español](#español)
+
+[GPT summary / 摘要使用说明](assistant.md)
 
 ## English
 
@@ -26,9 +28,9 @@ Descarga y descomprime el repositorio. Abre `chrome://extensions`, activa el mod
 
 Prueba el ejemplo de NOAA, cambia de año y exporta los coeficientes y el RMSE. Abre o pega un CSV o TSV, elige el modelo y pulsa **Ajustar todas las series**. La primera columna es x. Cada columna adicional se ajusta por separado. Usa encabezados únicos y punto decimal, sin comillas ni valores ausentes. Límites de 2 MB, 10 000 filas y 100 series.
 
-## Curve Lab 0.2.0
+## Curve Lab 0.3.0
 
-[Launch in your browser](https://qiqijiu598-crypto.github.io/batchfit/) · [Download the Chrome ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.2.0/batchfit-chrome-0.2.0.zip)
+[Launch in your browser](https://qiqijiu598-crypto.github.io/batchfit/) · [Download the Chrome ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.3.0/batchfit-chrome-0.3.0.zip)
 
 English · 简体中文 · 日本語 · Español · Français · Deutsch · 한국어 · Português
 
