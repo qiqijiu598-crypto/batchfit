@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "batchfit"
-version = "1.1.0"
+version = "1.2.0"
 description = "Vectorized batched Levenberg-Marquardt nonlinear least-squares solver with an interactive MATLAB cftool-style web UI."
 readme = "README.md"
 license = { text = "MIT" }
@@ -40,6 +40,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+reports = ["pandas>=2", "openpyxl>=3.1", "matplotlib>=3.7"]
 ui = [
     "streamlit>=1.32",
     "plotly>=5.18",
@@ -52,6 +53,7 @@ bench = [
     "scipy>=1.11",
 ]
 dev = [
+    "pandas>=2", "openpyxl>=3.1", "matplotlib>=3.7",
     "pytest>=8.0",
     "pytest-cov>=5.0",
     "scipy>=1.11",

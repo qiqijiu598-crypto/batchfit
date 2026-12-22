@@ -1,4 +1,4 @@
-# batchfit for Chrome · 0.1.0
+# batchfit for Chrome · 0.2.0
 
 [English](#english) · [简体中文](#简体中文) · [日本語](#日本語) · [Español](#español)
 
@@ -26,12 +26,26 @@ Descarga y descomprime el repositorio. Abre `chrome://extensions`, activa el mod
 
 Prueba el ejemplo de NOAA, cambia de año y exporta los coeficientes y el RMSE. Abre o pega un CSV o TSV, elige el modelo y pulsa **Ajustar todas las series**. La primera columna es x. Cada columna adicional se ajusta por separado. Usa encabezados únicos y punto decimal, sin comillas ni valores ausentes. Límites de 2 MB, 10 000 filas y 100 series.
 
+## Curve Lab 0.2.0
+
+[Launch in your browser](https://qiqijiu598-crypto.github.io/batchfit/) · [Download the Chrome ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.2.0/batchfit-chrome-0.2.0.zip)
+
+English · 简体中文 · 日本語 · Español · Français · Deutsch · 한국어 · Português
+
+For the standalone ZIP, extract it and select the directory containing manifest.json. Switch examples using the drop-down under **Open**. Flow recession, pollutant decay, calibration and spectra are simulated. The NOAA example uses a historical gridded sea surface temperature product.
+
+XLSX reads the first worksheet. Use plain numeric cells, unique column names and no formulas or merged cells. The file limit is 2 MB and the selected uncompressed worksheet XML and metadata must fit within 12 MB. CSV and XLSX exports contain coefficients and RMSE. Nonlinear and automatic fitting accept up to 50,000 response values.
+
+独立安装包解压后直接选择含 manifest.json 的目录。打开按钮下方可切换示例。退水、污染物衰减、标准曲线和光谱均为模拟数据。Excel 仅读取首张工作表，请使用无公式、无合并单元格的数值表。非线性拟合和自动推荐最多处理 5 万个响应值。
+
 ## Models / 模型 / モデル / Modelos
 
 | Model | Equation | Input |
 |---|---|---|
 | Linear | y = m + c x | ≥ 3 rows, distinct x values |
 | Seasonal | y = m + c cos(πx/6) + s sin(πx/6) | ≥ 4 rows, x in months, ≥ 3 distinct phases |
+| Exponential decay | y = m + c exp(−(x−x₀)/w) | ≥ 4 distinct x, x₀ = min(x) |
+| Gaussian | y = m + c exp(−0.5((x−x₀)/w)²) | ≥ 5 distinct x, x₀ in observed range |
 
 ```csv
 month,A,B
@@ -41,7 +55,9 @@ month,A,B
 4,18,14
 ```
 
-Both models use ordinary least squares in JavaScript, independent of the Python LM engine. RMSE = √(Σ residual² / n). CSV column names stay in English for interoperability. Files are processed in the tab. Only the language preference is saved by the app. No site access or remote scripts are required.
+The **BIC** option ranks eligible linear, decay and Gaussian fits separately for each series. The seasonal model requires monthly input and is chosen manually. The score is n log(RSS/n) + k log(n), with a numerical floor near zero residuals. The parameter counts are 2, 3 and 4. For linear rows in the combined export, x0 and w are unused placeholders set to zero. Inspect the fit and residuals before interpreting it. A low score alone cannot establish the underlying process.
+
+For nonlinear models, the browser searches positive widths from exp(−6) to exp(4) times the observed span and solves baseline and amplitude by least squares at each step. This approximate search can miss narrow peaks. It differs from Python LM. The 12-month cycle and straight line use ordinary least squares in JavaScript, independent of the Python LM engine. RMSE = √(Σ residual² / n). CSV column names stay in English for interoperability. Files are processed in the tab. Only the language preference is saved by the app. No site access or remote scripts are required.
 
 季节模型的 x 单位为月，周期固定为 12 个月。浏览器版用 JavaScript 最小二乘法独立计算，只保存语言偏好。需要自定义非线性模型时请使用 Python 包。
 

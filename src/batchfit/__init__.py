@@ -30,6 +30,7 @@ from batchfit.models import (
     get_model,
     list_models,
 )
+from batchfit.reports import load_excel, save_excel, save_figure
 from batchfit.solver import LMSolverResult, batched_lm
 from batchfit.surface import (
     CustomSurfaceModel,
@@ -44,7 +45,7 @@ from batchfit.surface import (
     list_surface_models,
 )
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 __all__ = [
     "__version__",
@@ -90,6 +91,9 @@ __all__ = [
     "get_surface_model",
     "list_surface_models",
     "generate_code",
+    "load_excel",
+    "save_excel",
+    "save_figure",
     "load_csv",
     "save_results",
     "select_roi",

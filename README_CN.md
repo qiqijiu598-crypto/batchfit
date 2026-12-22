@@ -1,47 +1,24 @@
-<div align="center">
+# batchfit
 
-# 📈 batchfit
+**用浏览器快速检查数据，用 Python 批量拟合曲线。** 从 Excel、CSV 或 TSV 导入多条曲线，比较模型，导出参数和误差。Python 版还支持多峰光谱、共享参数、鲁棒拟合和二维曲面。
 
-**纯 NumPy 向量化批量 Levenberg-Marquardt 非线性拟合引擎 + 开源版 MATLAB `cftool` 交互工作台**
+[在线体验](https://qiqijiu598-crypto.github.io/batchfit/) · [下载 Chrome 插件](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.2.0/batchfit-chrome-0.2.0.zip) · [安装说明](docs/chrome.md) · [English](README.md) · [更新记录](CHANGELOG.md)
 
-[![CI](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml/badge.svg)](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.1.0-6366F1.svg)](https://github.com/qiqijiu598-crypto/batchfit/releases)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![NumPy Only Core](https://img.shields.io/badge/core_deps-NumPy_only-013243.svg)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
+**Python 1.2.0  ·  Chrome / 网页版 0.2.0  ·  MIT**
 
-[English](README.md) | **简体中文**
+![切换海温、退水、光谱、标准曲线和污染物衰减示例](docs/assets/curve-lab.gif)
 
-<br/>
+## 先试一个例子
 
-<img src="docs/assets/hero_showcase.svg" alt="batchfit 功能与性能展示" width="100%"/>
+打开在线版，选择年份查看 Niño 1+2 区的月海温和拟合曲线。换成「水文 · 退水」，查看自动推荐的指数衰减模型。网站和插件均在浏览器内计算，支持中、英、日、西、法、德、韩、葡八种语言。
 
-</div>
+| 使用场景 | 推荐入口 |
+|---|---|
+| 无需安装，快速查看多条曲线 | 网页版或 Chrome 扩展，支持首张 Excel 工作表和 CSV、TSV |
+| 比较直线、指数衰减和高斯单峰 | 浏览器按每列 BIC 推荐，12 个月季节模型需手动选取 |
+| 生成论文插图或分析复杂模型 | Python 包和可选交互工作台 |
 
-**[Chrome 扩展安装与实测](docs/chrome.md)** — 支持中、英、日、西四种语言，离线批量拟合 CSV，可查看 NOAA 海温示例并导出系数。对 61 条年度海温曲线，Python batchfit 与 SciPy 的 RMSE 中位数均为 0.401394 °C，均无失败。
-
----
-
-## 为什么做 `batchfit`？
-
-科研和工程里做曲线/曲面拟合，长期存在两个痛点：
-1. **批量拟合太慢且脆弱**：处理高光谱、拉曼/XPS/XRD、荧光寿命成像（FLIM）、显微 PSF 光斑时，用 `for i in range(B): scipy.optimize.curve_fit(...)` 逐条循环开销极高，且只要有一条曲线含 NaN 或奇异矩阵就可能中断整个循环。
-2. **Python 缺少轻量级 MATLAB `cftool` 替代品**：想点点鼠标试几个模型、看残差分布、比对 AIC/BIC、再一键导出可复现 Python 代码，往往不得不每次重手写一堆样板脚本。
-
-**`batchfit` 用一个极简仓库同时解决这两个问题**（底层核心仅依赖 `numpy`，交互 UI 作为可选 `[ui]` 扩展）：
-
-| 能力对比 | `batchfit` | `scipy.curve_fit` | `lmfit` | MATLAB `cftool` |
-|---|:---:|:---:|:---:|:---:|
-| 向量化**批量** LM（一次拟合万级曲线） | ✅ | ❌（Python 循环） | ❌（Python 循环） | ❌ |
-| **抗离群点鲁棒损失**（`cauchy` / `huber` / `soft_l1`） | ✅（批量） | ❌ | ⚠️（仅单条） | ✅（仅单条） |
-| **多起点全局寻优**（`n_starts=K` 并行防局部最优） | ✅ | ❌ | ❌ | ❌ |
-| **2D 曲面 & 批量 PSF 图像拟合**（`fit_surface`） | ✅（批量） | ⚠️（需手写） | ⚠️（需手写） | ✅（仅单张） |
-| **一键自动选型**（`batchfit.compare` 按 BIC/AIC 排序） | ✅ | ❌ | ❌ | ⚠️（手动） |
-| 内置 **Voigt 峰 / 多峰叠加** 解析雅可比 + 自动初值 | ✅ | ❌ | ✅ | ⚠️（部分） |
-| 类 `cftool` **网页交互界面 + 一键导出代码** | ✅（`batchfit ui`） | ❌ | ❌ | ✅（付费） |
-| 核心依赖 | **仅 NumPy** | NumPy + SciPy | NumPy + SciPy + 4 | 商业授权 |
-
----
+退水、污染物衰减、化学标准曲线和单峰光谱是模拟案例。真实数据对照采用 NOAA 1950–2010 年海温。61 条年度曲线上，Python batchfit 和逐条 SciPy 拟合的 RMSE 中位数均为 0.401394 °C，均无失败。[复现实验](docs/chrome.md#data-and-reproduction)
 
 ## 安装
 
@@ -69,28 +46,29 @@ pip install -e ".[dev,ui]"
 
 ```python
 import numpy as np
-import batchfit
+import batchfit as bf
 
-# 1. 一次拟合 5,000 条带噪高斯光谱（纯 NumPy CPU 约 280 ms，~18,000 curves/s）
-res = batchfit.fit("gaussian", x, y_batch)
-print(res.summary())
+x = np.arange(12.0)
+y = np.stack([2 * x + 1, 3 * x - 2])
+print(bf.fit("linear", x, y).summary())
+```
 
-# 2. 抗宇宙射线尖峰/离群点的鲁棒批量拟合
-res_robust = batchfit.fit("gaussian", x, y_spiked, loss="cauchy", f_scale=0.3)
+## Excel 与论文插图
 
-# 3. 并行多起点寻优（防止阻尼振荡、多峰等陷入局部最优）
-res_global = batchfit.fit("damped_sine", x, y_osc, n_starts=8)
+准备带表头的 data.xlsx，首列为 x，其余列为各条曲线。以下代码导出所有曲线的拟合结果，并为第一条曲线生成 SVG、PDF 和 600 DPI PNG。
 
-# 4. 自动比对多个模型并按 BIC 选出最优模型
-cmp = batchfit.compare(x, y_1d, models=["gaussian", "lorentzian", "voigt", "poly4"])
-print(cmp.summary())
+```bash
+python -m pip install "batchfit[reports] @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
+```
 
-# 5. 重叠双峰 / Voigt 峰自动分解 + 批量 2D 曲面/PSF 拟合
-res_peaks = batchfit.fit("gaussian2", x, y_spectrum)
-res_2d = batchfit.fit_surface("gaussian2d", gx, gy, z_images)  # 支持单张 (H, W) 或批量 (B, H, W)
+```python
+import batchfit as bf
 
-# 6. 一键导出独立可复现 Python 脚本（对标 MATLAB cftool Generate Code）
-print(res_peaks.to_code())
+x, y, names = bf.load_excel("data.xlsx")
+result = bf.fit("linear", x, y)
+bf.save_excel(result, "results.xlsx", names)
+for ext in ("svg", "pdf", "png"):
+    bf.save_figure(result, x, y, f"curve.{ext}", index=0)
 ```
 
 启动交互式网页工作台：
@@ -108,7 +86,7 @@ batchfit ui
 | 1,000 | 100 | 55.8 | 146.7 | **2.6x** | 17,934 | 0.99471 |
 | 5,000 | 100 | 280.9 | 747.8 | **2.7x** | 17,798 | 0.99452 |
 
-## 科研模型与预处理全家桶
+## 科研模型与预处理
 
 <img src="docs/assets/models_gallery.svg" alt="batchfit 科研模型展示：ALS基线+Voigt、阻尼振荡、米氏方程、2D高斯PSF" width="100%"/>
 

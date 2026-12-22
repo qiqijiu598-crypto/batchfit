@@ -57,4 +57,7 @@ def test_baseline_als_removes_smooth_background():
 
 
 def test_version_matches_release():
-    assert batchfit.__version__ == "1.1.0"
+    from pathlib import Path
+
+    config = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf8")
+    assert f'version = "{batchfit.__version__}"' in config.splitlines()

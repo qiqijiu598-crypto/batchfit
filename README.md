@@ -1,49 +1,24 @@
-<div align="center">
+# batchfit
 
-# 📈 batchfit
+**Explore curves in your browser and fit batches in Python.** Open a spreadsheet, compare models and export coefficients and errors. Use Python for overlapping peaks, shared parameters, robust losses and 2D surfaces.
 
-**Vectorized Batched Levenberg-Marquardt Nonlinear Least-Squares Engine + Open-Source MATLAB `cftool` for Python**
+[Try Curve Lab](https://qiqijiu598-crypto.github.io/batchfit/) · [Download Chrome ZIP](https://github.com/qiqijiu598-crypto/batchfit/releases/download/v1.2.0/batchfit-chrome-0.2.0.zip) · [Setup guide](docs/chrome.md) · [简体中文](README_CN.md) · [Changelog](CHANGELOG.md)
 
-[![CI](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml/badge.svg)](https://github.com/qiqijiu598-crypto/batchfit/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v1.1.0-6366F1.svg)](https://github.com/qiqijiu598-crypto/batchfit/releases)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![NumPy Only Core](https://img.shields.io/badge/core_deps-NumPy_only-013243.svg)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E.svg)](LICENSE)
+**Python 1.2.0  ·  Chrome / Web 0.2.0  ·  MIT**
 
-**English** | [简体中文](README_CN.md)
+![Curve Lab with sea temperature, flow, spectra, calibration and pollutant examples](docs/assets/curve-lab.gif)
 
-<br/>
+## Try a dataset
 
-<img src="docs/assets/hero_showcase.svg" alt="batchfit showcase: robust fitting, multi-peak spectroscopy, and 5,000-curve benchmark" width="100%"/>
+Start with monthly sea temperatures in the Niño 1+2 region. Switch years to inspect the seasonal fits. Then select the simulated flow recession to see which model BIC recommends. The web app and extension process your files locally in eight languages.
 
-</div>
+| Task | Where to start |
+|---|---|
+| Inspect spreadsheet columns without installing Python | Browser or Chrome extension, first XLSX sheet, CSV or TSV |
+| Compare a line, exponential decay and Gaussian peak | Per-series BIC in Curve Lab. Select the 12-month seasonal model separately. |
+| Fit complex models or generate publication figures | Python package and optional Streamlit interface |
 
-**[Chrome extension · Setup and benchmark](docs/chrome.md)** — Fit CSV series offline in English, Chinese, Japanese or Spanish. Try the NOAA demo and export coefficients. On 61 annual temperature curves, Python batchfit and SciPy both achieved a median RMSE of 0.401394 °C with no failures.
-
----
-
-## Why `batchfit`?
-
-Scientific Python has great single-curve optimizers, yet researchers still hit two daily bottlenecks:
-1. **Batch fitting is painful in Python loops**: Fitting thousands of Raman/XPS/XRD spectra, FLIM fluorescence decays, or microscopy 2D PSF spots via `for i in range(B): scipy.optimize.curve_fit(...)` wastes time in per-curve overhead—and one bad/NaN curve can crash the loop.
-2. **No lightweight open-source MATLAB `cftool`**: Exploring models, checking residuals, comparing AIC/BIC, and exporting clean reproducible Python code usually means writing throwaway scripts from scratch.
-
-**`batchfit` solves both in one NumPy-only core library + optional Streamlit UI:**
-
-| Feature | `batchfit` | `scipy.curve_fit` | `lmfit` | MATLAB `cftool` |
-|---|:---:|:---:|:---:|:---:|
-| Vectorized **batch** LM (`10,000+` curves at once) | ✅ | ❌ (Python loop) | ❌ (Python loop) | ❌ |
-| **Robust** outlier-proof losses (`cauchy`, `huber`, `soft_l1`) | ✅ (batched) | ❌ | ⚠️ (single only) | ✅ (single) |
-| **Multi-start** global fitting (`n_starts=K`) | ✅ (parallel) | ❌ | ❌ | ❌ |
-| **Global shared-parameter** fitting (`fit_global`) | ✅ | ❌ | ✅ | ❌ |
-| **Delta-method 95% confidence bands** (`confidence_band`) | ✅ (batched) | ❌ | ⚠️ (single) | ✅ (single) |
-| **2D Surface** & rotated PSF fitting (`fit_surface`) | ✅ (batched) | ⚠️ (manual) | ⚠️ (manual) | ✅ (single) |
-| **Auto model selection** (`batchfit.compare` by BIC/AIC) | ✅ | ❌ | ❌ | ⚠️ (manual) |
-| Built-in **Voigt / Multi-Peak** analytical Jacobians | ✅ | ❌ | ✅ | ⚠️ (partial) |
-| Interactive **web GUI + Generate Code** | ✅ (`batchfit ui`) | ❌ | ❌ | ✅ (paid) |
-| Core dependencies | **NumPy only** | NumPy + SciPy | NumPy + SciPy + 4 | MATLAB License |
-
----
+The flow, pollutant, calibration and spectral datasets are simulated. On 61 years of NOAA data (1950–2010), Python batchfit and a SciPy loop both achieved median RMSE of 0.401394 °C with zero failed fits. [Reproduce the comparison](docs/chrome.md#data-and-reproduction).
 
 ## Installation
 
@@ -67,6 +42,24 @@ pip install -e ".[dev,ui]"
 
 ---
 
+## Excel and publication figures
+
+Use a header row, x in the first column and one series per remaining column. Write all results to Excel and export the first curve as SVG, PDF and 600 dpi PNG.
+
+```bash
+python -m pip install "batchfit[reports] @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
+```
+
+```python
+import batchfit as bf
+
+x, y, names = bf.load_excel("data.xlsx")
+result = bf.fit("linear", x, y)
+bf.save_excel(result, "results.xlsx", names)
+for ext in ("svg", "pdf", "png"):
+    bf.save_figure(result, x, y, f"curve.{ext}", index=0)
+```
+
 ## Quickstart
 
 ### 1. Fit 5,000 Noisy Spectra Simultaneously (~18,000 curves/sec on CPU)
@@ -88,7 +81,7 @@ result = batchfit.fit("gaussian", x, y)
 print(result.summary())
 ```
 
-### 2. Outlier-Proof Robust Fitting & Multi-Start Global Optimization
+### 2. Robust fitting and multi-start optimization
 
 ```python
 # Ignore cosmic-ray spikes across an entire batch via vectorized Cauchy / Huber IRLS
@@ -182,18 +175,6 @@ All built-in models ship with **vectorized analytical Jacobians** and **automati
   - [`01_hyperspectral_batch.py`](examples/01_hyperspectral_batch.py) — 2,000 cosmic-ray-spiked spectra with robust Cauchy LM
   - [`02_xrd_multipeak_and_compare.py`](examples/02_xrd_multipeak_and_compare.py) — Auto BIC model selection + multi-peak decomposition
   - [`03_microscopy_2d_psf.py`](examples/03_microscopy_2d_psf.py) — Batched 2D Gaussian PSF localization on 500 spots
-
----
-
-## Roadmap
-
-- [x] Vectorized pure-NumPy batched LM with Nielsen damping & L2-cache chunking
-- [x] Robust batched IRLS losses (`cauchy`, `huber`, `soft_l1`) & parallel multi-start (`n_starts`)
-- [x] Scientific models (`voigt`, `MultiPeak`, `damped_sine`, `michaelis_menten`, 2D `fit_surface`)
-- [x] End-to-end preprocessing (`load_csv`, `save_results`, `select_roi`, `baseline_als`) & `batchfit.compare`
-- [x] Interactive MATLAB `cftool`-style Streamlit UI with 3D surface tab & code export
-- [ ] Optional JAX / CuPy backends & shared-parameter global fitting across spectra
-- [ ] PyPI `v0.3.0` wheel release & hosted Hugging Face Spaces live demo
 
 ---
 

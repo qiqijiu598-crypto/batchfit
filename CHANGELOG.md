@@ -5,6 +5,19 @@ All notable changes to `batchfit` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-22
+
+### Added
+
+- Optional Python reports with Excel import/export and SVG, PDF and 600 dpi PNG figures.
+- Curve Lab 0.2.0 for the web and Chrome. Eight interface languages, XLSX support, exponential decay, Gaussian peaks and per-series BIC selection.
+- NOAA sea temperature comparison with SciPy and four simulated teaching examples.
+- Browser tests and a Python workbook and figure round-trip test.
+
+### Installation
+
+Use the GitHub release or source archive. The core still requires only NumPy.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

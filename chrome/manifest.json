@@ -1,9 +1,21 @@
 {
   "manifest_version": 3,
   "name": "batchfit | Curve Lab",
-  "version": "0.1.0",
-  "description": "Fit CSV series offline. Explore trends and seasonal cycles, inspect residual errors and export coefficients.",
-  "action": {"default_title": "Open batchfit"},
-  "background": {"service_worker": "open.js"},
-  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self'"}
+  "version": "0.2.0",
+  "description": "Fit CSV and XLSX data locally. Compare trends, decay and Gaussian peaks, explore seasonal cycles and export results.",
+  "action": {
+    "default_title": "Open batchfit"
+  },
+  "background": {
+    "service_worker": "open.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self'"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }
