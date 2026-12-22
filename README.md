@@ -49,13 +49,13 @@ Scientific Python has great single-curve optimizers, yet researchers still hit t
 
 ```bash
 # Core vectorized solver (NumPy only)
-pip install batchfit
+python -m pip install "batchfit @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
 
 # With interactive MATLAB cftool-style web UI (Streamlit + Plotly)
-pip install "batchfit[ui]"
+python -m pip install "batchfit[ui] @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
 
 # Optional PyTorch CPU/CUDA backend
-pip install "batchfit[torch]"
+python -m pip install "batchfit[torch] @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
 ```
 
 From source:

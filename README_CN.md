@@ -47,13 +47,13 @@
 
 ```bash
 # 核心批量拟合引擎（仅依赖 NumPy）
-pip install batchfit
+python -m pip install "batchfit @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
 
 # 含类 MATLAB cftool 交互式网页工作台（Streamlit + Plotly）
-pip install "batchfit[ui]"
+python -m pip install "batchfit[ui] @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
 
 # 可选 PyTorch CPU/CUDA 加速后端
-pip install "batchfit[torch]"
+python -m pip install "batchfit[torch] @ https://github.com/qiqijiu598-crypto/batchfit/archive/refs/heads/main.zip"
 ```
 
 源码安装：
