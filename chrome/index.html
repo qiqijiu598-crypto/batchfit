@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>batchfit · Curve Lab</title>
+<link rel="stylesheet" href="style.css">
+<header><b>∿ batchfit</b><select id="lang" aria-label="Language">
+<option value="en">English</option><option value="zh">简体中文</option>
+<option value="ja">日本語</option><option value="es">Español</option>
+</select></header>
+<main>
+<section>
+<h1 data-t="title"></h1>
+<p data-t="privacy"></p>
+<label class="file"><span data-t="file"></span><input id="file" type="file" accept=".csv,.tsv,.txt"></label>
+<button id="demo" data-t="demo"></button>
+<p data-t="hint"></p>
+<textarea id="data" spellcheck="false" aria-label="CSV"></textarea>
+<label><span data-t="model"></span>
+<select id="model"><option value="annual" data-t="annual"></option><option value="linear" data-t="linear"></option></select></label>
+<button class="primary" id="run" data-t="run"></button>
+<p id="error" role="alert"></p>
+</section>
+<section id="results" hidden>
+<label><span data-t="series"></span> <select id="series"></select></label>
+<p id="formula"></p>
+<canvas width="1200" height="560" id="plot"></canvas>
+<p><strong>●</strong> <span data-t="obs"></span>　<em>━</em> <span data-t="fit"></span></p>
+<div class="scroll"><table><thead></thead><tbody></tbody></table></div>
+<button id="save" data-t="save"></button>
+</section>
+</main>
+<script type="module" src="app.mjs"></script>

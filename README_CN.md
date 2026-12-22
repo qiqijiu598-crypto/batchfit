@@ -18,6 +18,8 @@
 
 </div>
 
+**[Chrome 扩展安装与实测](docs/chrome.md)** — 支持中、英、日、西四种语言，离线批量拟合 CSV，可查看 NOAA 海温示例并导出系数。对 61 条年度海温曲线，Python batchfit 与 SciPy 的 RMSE 中位数均为 0.401394 °C，均无失败。
+
 ---
 
 ## 为什么做 `batchfit`？

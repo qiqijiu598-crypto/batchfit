@@ -18,6 +18,8 @@
 
 </div>
 
+**[Chrome extension · Setup and benchmark](docs/chrome.md)** — Fit CSV series offline in English, Chinese, Japanese or Spanish. Try the NOAA demo and export coefficients. On 61 annual temperature curves, Python batchfit and SciPy both achieved a median RMSE of 0.401394 °C with no failures.
+
 ---
 
 ## Why `batchfit`?
