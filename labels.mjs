@@ -228,3 +228,56 @@ const simulated = [
 for (const key of ["hydro", "env", "chem", "spec"])
   labels[key] = labels[key].map((v, i) => v + " · " + simulated[i]);
 for (let i = 0; i < 4; i++) labels.hint[i] = "XLSX · " + labels.hint[i];
+
+Object.assign(labels, {
+  brief: [
+    "GPT summary",
+    "GPT 摘要",
+    "GPT 用の要約",
+    "Resumen para GPT",
+    "Résumé GPT",
+    "GPT-Zusammenfassung",
+    "GPT 요약",
+    "Resumo para GPT",
+  ],
+  copy: [
+    "Copy summary",
+    "复制摘要",
+    "要約をコピー",
+    "Copiar resumen",
+    "Copier",
+    "Kopieren",
+    "요약 복사",
+    "Copiar resumo",
+  ],
+  copied: [
+    "Copied",
+    "已复制",
+    "コピーしました",
+    "Copiado",
+    "Copié",
+    "Kopiert",
+    "복사됨",
+    "Copiado",
+  ],
+  manual: [
+    "Select and copy manually",
+    "请手动复制",
+    "手動でコピー",
+    "Copia manualmente",
+    "Copiez manuellement",
+    "Manuell kopieren",
+    "직접 복사하세요",
+    "Copie manualmente",
+  ],
+  notice: [
+    "Check coefficients before sharing. No raw rows or column names. Nothing is sent automatically.",
+    "分享前请核对系数。摘要省略原始数据行和列名，不会自动发送。",
+    "共有前に係数を確認してください。元の行と列名は含まれず、自動送信もされません。",
+    "Revisa los coeficientes. Sin filas originales, nombres ni envío automático.",
+    "Vérifiez les coefficients. Aucune ligne brute, aucun nom de colonne ni envoi automatique.",
+    "Koeffizienten prüfen. Keine Rohdatenzeilen, Spaltennamen oder automatische Übertragung.",
+    "공유 전에 계수를 확인하세요. 원본 행과 열 이름은 제외되며 자동 전송되지 않습니다.",
+    "Confira os coeficientes. Sem linhas brutas, nomes de colunas ou envio automático.",
+  ],
+});

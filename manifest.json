@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "batchfit | Curve Lab",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fit CSV and XLSX data locally. Compare trends, decay and Gaussian peaks, explore seasonal cycles and export results.",
   "action": {
     "default_title": "Open batchfit"
